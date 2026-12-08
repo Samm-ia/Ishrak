@@ -476,21 +476,20 @@ svg { display: block; }
   color: var(--plum);
 }
 .verse .ar + .fr { margin-top: 10px; }
-.verse .fr .num {
+.verse .vnum {
   display: inline-block;
-  min-width: 26px;
-  margin-right: 8px;
-  padding: 2px 6px 1px;
+  margin: 0 0 8px;
+  padding: 2px 9px 1px;
   border: 1.2px solid var(--petal);
   border-radius: 999px;
-  color: var(--ink);
-  font-family: var(--f-mono);
+  background: var(--paper);
+  color: var(--plum-soft);
   font-size: 11px;
-  text-align: center;
-  vertical-align: 2px;
-  line-height: 1.4;
+  line-height: 1.5;
+  letter-spacing: .02em;
 }
-html[data-mode="both"] .verse .fr .num { display: none; }
+.verse .vnum b { color: var(--ink); font-weight: 500; }
+html[data-mode="ar"] .verse .vnum { display: table; margin-left: auto; }
 html[data-mode="ar"] .fr,
 html[data-mode="fr"] .ar { display: none; }
 

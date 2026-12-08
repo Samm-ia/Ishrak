@@ -270,11 +270,12 @@ async function renderHome(token) {
 
 /* ---------- Lecture ---------- */
 
-function verseHTML(s, a, ar, fr) {
+function verseHTML(s, a, ar, fr, total) {
   const m = store.mark(s, a);
   return `<article class="verse${m && m.c ? ' hl-' + m.c : ''}" id="v${a}" data-a="${a}" tabindex="0">
+    <p class="vnum mono"><b>${a}</b> / ${total}</p>
     <p class="ar" lang="ar" dir="rtl"><span class="t">${esc(ar)}</span>&nbsp;<span class="end">۝${arNum(a)}</span></p>
-    <p class="fr" lang="fr"><span class="num">${a}</span><span class="t">${esc(frTypo(fr))}</span></p>
+    <p class="fr" lang="fr"><span class="t">${esc(frTypo(fr))}</span></p>
     ${m && m.note ? noteHTML(m.note) : ''}
   </article>`;
 }
@@ -288,7 +289,7 @@ async function renderReader(s, a, explicit, token) {
   if (!a) a = last && last.s === s ? last.a : 1;
   a = clamp(a, 1, meta.v);
 
-  const verses = data.ar.map((_, i) => verseHTML(s, i + 1, verseAr(s, data, i), data.fr[i])).join('');
+  const verses = data.ar.map((_, i) => verseHTML(s, i + 1, verseAr(s, data, i), data.fr[i], meta.v)).join('');
   const basmala = s === 1 || s === 9 ? '' : `
     <div class="basmala">
       <p class="ar" lang="ar" dir="rtl">${esc(first.ar[0])}</p>
@@ -302,7 +303,7 @@ async function renderReader(s, a, explicit, token) {
       <a class="icon-btn" href="#/" aria-label="Toutes les sourates">${icons.back}</a>
       <button class="reader-title" data-act="jump" aria-label="Aller à un verset">
         <span class="t">${esc(meta.tr)}</span>
-        <span class="mono"><span class="cur">${a}</span> / ${meta.v}</span>
+        <span class="mono">verset <span class="cur">${a}</span> / ${meta.v}</span>
       </button>
       <button class="icon-btn" data-act="display" aria-label="Affichage">${icons.type}</button>
       <div class="progress" aria-hidden="true"><i></i></div>
@@ -414,7 +415,7 @@ async function renderReader(s, a, explicit, token) {
   function refreshVerse(n) {
     const old = list[n - 1];
     const wrap = document.createElement('div');
-    wrap.innerHTML = verseHTML(s, n, verseAr(s, data, n - 1), data.fr[n - 1]);
+    wrap.innerHTML = verseHTML(s, n, verseAr(s, data, n - 1), data.fr[n - 1], meta.v);
     const el = wrap.firstElementChild;
     old.replaceWith(el);
     list[n - 1] = el;

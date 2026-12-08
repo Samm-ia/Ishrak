@@ -1,6 +1,6 @@
 // Service worker : tout Ishrak est gardé sur le téléphone pour lire sans connexion.
 // Pense à changer VERSION à chaque mise en ligne d'une nouvelle version de l'app.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = `ishrak-shell-${VERSION}`;
 const DATA = 'ishrak-data-v2'; // le texte du Coran ne change pas : ce cache survit aux mises à jour
 
