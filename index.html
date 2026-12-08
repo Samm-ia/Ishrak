@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr" data-mode="both">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ishrak</title>
+  <meta name="description" content="Lire le Coran chaque jour, en arabe et en français.">
+  <meta name="theme-color" content="#FCF5EF">
+  <meta name="color-scheme" content="light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Ishrak">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preload" href="fonts/AmiriQuran-arabic-normal-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/Fraunces-latin-normal-300-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <main id="view"></main>
+
+  <nav class="tabbar" aria-label="Navigation">
+    <a href="#/" data-tab="accueil"><span class="ic" data-icon="list"></span><span>sourates</span></a>
+    <a href="#/lire/1/1" data-tab="lire"><span class="ic" data-icon="read"></span><span>lire</span></a>
+    <a href="#/carnet" data-tab="carnet"><span class="ic" data-icon="journal"></span><span>carnet</span></a>
+    <a href="#/reglages" data-tab="reglages"><span class="ic" data-icon="settings"></span><span>réglages</span></a>
+  </nav>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" hidden></section>
+  <div class="toast" id="toast" role="status"></div>
+
+  <noscript><p class="noscript">Ishrak a besoin de JavaScript pour fonctionner.</p></noscript>
+</body>
+</html>
