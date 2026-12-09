@@ -55,11 +55,82 @@ function getSurah(n) {
 
 // Le texte Tanzil inclut la basmala au début du verset 1 (sauf sourates 1 et 9) :
 // on l'affiche à part, en tête de sourate. Elle fait toujours quatre mots.
+const basmalaLen = (n, i, t) => (i === 0 && n !== 1 && n !== 9 ? t.split(' ').slice(0, 4).join(' ').length + 1 : 0);
 function verseAr(n, data, i) {
-  const t = data.ar[i];
-  if (i === 0 && n !== 1 && n !== 9) return t.split(' ').slice(4).join(' ');
-  return t;
+  return data.ar[i].slice(basmalaLen(n, i, data.ar[i]));
 }
+
+/* ---------- Tajwid en couleurs ----------
+   Les règles viennent de data/s/<n>.json (tj : triplets début, fin, règle), dans
+   l'ordre de tools/build-tajweed.py. On les regroupe en 7 couleurs. */
+
+const RULE_COLOR = ['g', 'g', 'g', 'g', 'g', 'g', 'n', 'n', 'n', 'n', 'n', 'n', 'q', 'm2', 'm4', 'm4', 'm5', 'm6'];
+const TAJWID_LEGEND = [
+  ['g', 'gris', 'ne se prononce pas', 'hamzat al-wasl, lam shamsiyya…'],
+  ['n', 'vert', 'ghunna, son nasal', 'ikhfa, idgham, iqlab'],
+  ['q', 'bleu', 'qalqala, rebond', 'ق ط ب ج د'],
+  ['m2', 'doré', 'madd, 2 temps', ''],
+  ['m4', 'orange', 'madd, 2, 4 ou 6 temps', 'munfasil, ʿarid'],
+  ['m5', 'rouge', 'madd, 4 ou 5 temps', 'muttasil'],
+  ['m6', 'bordeaux', 'madd, 6 temps', 'lazim'],
+];
+
+// Safari (donc tout iPhone) détache les lettres arabes quand un mot est coupé en
+// plusieurs couleurs. Un liant invisible (ZWJ) de chaque côté de la coupure les garde
+// attachées. Les coupures tombent toujours entre deux lettres entières, jamais entre
+// une lettre et ses voyelles, ni au milieu de la ligature lam-alif.
+const ZWJ = '\u200D';
+const isMark = (ch) => /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED]/.test(ch);
+const isLetter = (ch) => /[\u0620-\u064A\u0671-\u06D3\u0640]/.test(ch);
+const ALIFS = 'اأإآٱ';
+const RIGHT_ONLY = ALIFS + 'دذرزوؤة';
+const joinsBefore = (ch) => isLetter(ch) && ch !== 'ء';
+const joinsAfter = (ch) => joinsBefore(ch) && !RIGHT_ONLY.includes(ch);
+const baseIdx = (t, i) => { let k = i - 1; while (k >= 0 && isMark(t[k])) k--; return k; };
+const nextBase = (t, i) => { let k = i; while (k < t.length && isMark(t[k])) k++; return k; };
+const afterMarks = (t, i) => { let k = i + 1; while (k < t.length && isMark(t[k])) k++; return k; };
+
+function cutStart(t, i) {
+  while (i > 0 && isMark(t[i])) i--;
+  const b = baseIdx(t, i);
+  if (ALIFS.includes(t[i]) && t[b] === 'ل') i = b;
+  return i;
+}
+function cutEnd(t, i) {
+  i = nextBase(t, i);
+  const b = baseIdx(t, i);
+  if (i < t.length && ALIFS.includes(t[i]) && t[b] === 'ل') i = afterMarks(t, i);
+  return i;
+}
+const glued = (t, i) => i > 0 && i < t.length && joinsAfter(t[baseIdx(t, i)] || '') && joinsBefore(t[nextBase(t, i)] || '');
+
+function arHTML(t, tj, offset = 0) {
+  if (!store.settings.tajwid || !tj || !tj.length) return esc(t);
+  const segs = [];
+  let pos = 0;
+  for (let k = 0; k < tj.length; k += 3) {
+    const s = Math.max(cutStart(t, Math.max(0, tj[k] - offset)), pos);
+    const e = cutEnd(t, tj[k + 1] - offset);
+    if (e <= s) continue;
+    if (s > pos) segs.push([pos, s, '']);
+    segs.push([s, e, RULE_COLOR[tj[k + 2]]]);
+    pos = e;
+  }
+  if (pos < t.length) segs.push([pos, t.length, '']);
+  return segs.map(([s, e, c]) => {
+    const txt = (glued(t, s) ? ZWJ : '') + t.slice(s, e) + (glued(t, e) ? ZWJ : '');
+    return c ? `<span class="tj-${c}">${esc(txt)}</span>` : esc(txt);
+  }).join('');
+}
+
+// Verset arabe (sans la basmala en tête), en couleurs si le tajwid est activé.
+function verseArHTML(n, data, i) {
+  const off = basmalaLen(n, i, data.ar[i]);
+  return arHTML(data.ar[i].slice(off), data.tj && data.tj[i], off);
+}
+
+// Rappelé quand on active ou coupe le tajwid : la page ouverte se recolore.
+let retint = null;
 
 /* ---------- Réglages d'affichage ---------- */
 
@@ -146,6 +217,7 @@ let firstRoute = true;
 async function route() {
   const token = ++routeToken;
   if (cleanup) { cleanup(); cleanup = null; }
+  retint = null;
   closeSheet(true);
 
   let hash = location.hash || '';
@@ -270,11 +342,11 @@ async function renderHome(token) {
 
 /* ---------- Lecture ---------- */
 
-function verseHTML(s, a, ar, fr, total) {
+function verseHTML(s, a, arHtml, fr, total) {
   const m = store.mark(s, a);
   return `<article class="verse${m && m.c ? ' hl-' + m.c : ''}" id="v${a}" data-a="${a}" tabindex="0">
     <p class="vnum mono"><b>${a}</b> / ${total}</p>
-    <p class="ar" lang="ar" dir="rtl"><span class="t">${esc(ar)}</span>&nbsp;<span class="end">۝${arNum(a)}</span></p>
+    <p class="ar" lang="ar" dir="rtl"><span class="t">${arHtml}</span>&nbsp;<span class="end">۝${arNum(a)}</span></p>
     <p class="fr" lang="fr"><span class="t">${esc(frTypo(fr))}</span></p>
     ${m && m.note ? noteHTML(m.note) : ''}
   </article>`;
@@ -289,10 +361,10 @@ async function renderReader(s, a, explicit, token) {
   if (!a) a = last && last.s === s ? last.a : 1;
   a = clamp(a, 1, meta.v);
 
-  const verses = data.ar.map((_, i) => verseHTML(s, i + 1, verseAr(s, data, i), data.fr[i], meta.v)).join('');
+  const verses = data.ar.map((_, i) => verseHTML(s, i + 1, verseArHTML(s, data, i), data.fr[i], meta.v)).join('');
   const basmala = s === 1 || s === 9 ? '' : `
     <div class="basmala">
-      <p class="ar" lang="ar" dir="rtl">${esc(first.ar[0])}</p>
+      <p class="ar" lang="ar" dir="rtl">${arHTML(first.ar[0], first.tj && first.tj[0])}</p>
       <p class="fr">${esc(frTypo(first.fr[0]))}</p>
     </div>`;
   const prev = idx[s - 2];
@@ -330,6 +402,11 @@ async function renderReader(s, a, explicit, token) {
   const bar = $('.progress i', view);
   const cur = $('.cur', view);
   const list = [...view.querySelectorAll('.verse')];
+  retint = () => {
+    list.forEach((el, i) => { el.querySelector('.ar .t').innerHTML = verseArHTML(s, data, i); });
+    const b = $('.basmala .ar', view);
+    if (b) b.innerHTML = arHTML(first.ar[0], first.tj && first.tj[0]);
+  };
 
   const headBottom = () => head.getBoundingClientRect().bottom;
 
@@ -415,7 +492,7 @@ async function renderReader(s, a, explicit, token) {
   function refreshVerse(n) {
     const old = list[n - 1];
     const wrap = document.createElement('div');
-    wrap.innerHTML = verseHTML(s, n, verseAr(s, data, n - 1), data.fr[n - 1], meta.v);
+    wrap.innerHTML = verseHTML(s, n, verseArHTML(s, data, n - 1), data.fr[n - 1], meta.v);
     const el = wrap.firstElementChild;
     old.replaceWith(el);
     list[n - 1] = el;
@@ -562,6 +639,15 @@ function displayControls() {
       <button data-font="amiri" aria-pressed="${st.arFont === 'amiri'}"><span class="sample f-amiri" lang="ar" dir="rtl">${esc(bismi())}</span><span class="mono">amiri quran</span></button>
       <button data-font="scheherazade" aria-pressed="${st.arFont === 'scheherazade'}"><span class="sample f-scheherazade" lang="ar" dir="rtl">${esc(bismi())}</span><span class="mono">scheherazade</span></button>
     </div>
+    <p class="sheet-sub">Tajwid en couleurs</p>
+    <div class="segmented two" role="radiogroup" aria-label="Tajwid en couleurs">
+      <button role="radio" data-tajwid="1" aria-checked="${st.tajwid}">oui</button>
+      <button role="radio" data-tajwid="0" aria-checked="${!st.tajwid}">non</button>
+    </div>
+    <details class="legend">
+      <summary>Que veulent dire les couleurs ?</summary>
+      <ul>${TAJWID_LEGEND.map(([c, name, what, ex]) => `<li><i class="dot dot-${c}"></i><span><b>${name}</b> · ${what}${ex ? `<small${/[\u0600-\u06FF]/.test(ex) ? ' lang="ar" dir="rtl"' : ''}>${ex}</small>` : ''}</span></li>`).join('')}</ul>
+    </details>
     <p class="sheet-sub">Taille du texte</p>
     <div class="sizes">
       <div class="stepper"><span class="ar-label" lang="ar">عربي</span><button data-size="ar" data-d="-1" aria-label="Arabe plus petit">−</button><output data-out="ar">${st.arSize}</output><button data-size="ar" data-d="1" aria-label="Arabe plus grand">+</button></div>
@@ -577,6 +663,10 @@ function bindDisplayControls(root, wrap = (fn) => fn()) {
   root.querySelectorAll('[data-font]').forEach((b) => b.addEventListener('click', () => {
     wrap(() => { store.setSetting('arFont', b.dataset.font); applySettings(); });
     root.querySelectorAll('[data-font]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  }));
+  root.querySelectorAll('[data-tajwid]').forEach((b) => b.addEventListener('click', () => {
+    wrap(() => { store.setSetting('tajwid', b.dataset.tajwid === '1'); if (retint) retint(); });
+    root.querySelectorAll('[data-tajwid]').forEach((x) => x.setAttribute('aria-checked', x === b));
   }));
   root.querySelectorAll('[data-size]').forEach((b) => b.addEventListener('click', () => {
     const k = b.dataset.size;
@@ -626,7 +716,7 @@ async function renderJournal(token) {
   const cards = entries.map((e) => {
     const meta = idx[e.s - 1];
     const d = texts[e.s];
-    const ar = d && mode !== 'fr' ? `<p class="ar" lang="ar" dir="rtl"><span class="t">${esc(verseAr(e.s, d, e.a - 1))}</span>&nbsp;<span class="end">۝${arNum(e.a)}</span></p>` : '';
+    const ar = d && mode !== 'fr' ? `<p class="ar" lang="ar" dir="rtl"><span class="t">${verseArHTML(e.s, d, e.a - 1)}</span>&nbsp;<span class="end">۝${arNum(e.a)}</span></p>` : '';
     const fr = d && mode !== 'ar' ? `<p class="fr"><span class="t">${esc(frTypo(d.fr[e.a - 1]))}</span></p>` : '';
     return `<a class="entry${e.c ? ' hl-' + e.c : ''}" href="#/lire/${e.s}/${e.a}/go">
       <span class="entry-head"><span class="mono">${esc(meta.tr)} · ${e.s}:${e.a}</span><span class="mono">${fmt.format(new Date(e.u || e.t))}</span></span>
@@ -674,7 +764,7 @@ function renderSettings() {
       <div class="window-body">
         ${displayControls()}
         <div class="preview">
-          <p class="ar" lang="ar" dir="rtl">${esc(S1.ar[1])}</p>
+          <p class="ar" lang="ar" dir="rtl">${arHTML(S1.ar[1], S1.tj && S1.tj[1])}</p>
           <p class="fr">${esc(frTypo(S1.fr[1]))}</p>
         </div>
       </div>
@@ -699,10 +789,12 @@ function renderSettings() {
         <p><strong>Ishrak</strong> — إشراق — sans publicité, sans compte, pour toujours.</p>
         <p>Texte arabe : <em>Tanzil Quran Text</em> (écriture uthmani, version 1.1), © 2007-2026 Tanzil Project, licence Creative Commons Attribution 3.0. Reproduit sans modification. <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a></p>
         <p>Traduction française : Muhammad Hamidullah, telle que diffusée par Tanzil.</p>
+        <p>Tajwid en couleurs : annotations <em>quran-tajweed</em> de Collin Fair, licence Creative Commons Attribution 4.0. Elles sont calculées automatiquement : en cas de doute, le mushaf et ton professeur font foi. <a href="https://github.com/cpfair/quran-tajweed" target="_blank" rel="noopener">github.com/cpfair/quran-tajweed</a></p>
         <p>Polices : Amiri Quran, Scheherazade New, Fraunces, DM Mono, Caveat (SIL Open Font License).</p>
       </div>
     </section>`;
 
+  retint = () => { $('.preview .ar', view).innerHTML = arHTML(S1.ar[1], S1.tj && S1.tj[1]); };
   bindDisplayControls(view);
 
   $('[data-do="export"]', view).addEventListener('click', async () => {

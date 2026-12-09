@@ -5,6 +5,7 @@ const DEFAULTS = {
   settings: {
     mode: 'both',          // 'ar' | 'fr' | 'both'
     arFont: 'amiri',       // 'amiri' | 'scheherazade'
+    tajwid: true,          // couleurs du tajwid sur le texte arabe
     arSize: 30,            // px
     frSize: 18,            // px
   },
@@ -35,6 +36,7 @@ function cleanSettings(raw) {
   return {
     mode: MODES.includes(r.mode) ? r.mode : d.mode,
     arFont: FONTS.includes(r.arFont) ? r.arFont : d.arFont,
+    tajwid: typeof r.tajwid === 'boolean' ? r.tajwid : d.tajwid,
     arSize: int(r.arSize, 22, 44) ?? d.arSize,
     frSize: int(r.frSize, 14, 26) ?? d.frSize,
   };

@@ -468,6 +468,31 @@ svg { display: block; }
 }
 .ar .end { color: var(--ink); white-space: nowrap; }
 
+/* Couleurs du tajwid, dans l'esprit des mushafs « tajwid » (gris, vert, bleu, rouges) */
+:root {
+  --tj-g: #A99BA2;
+  --tj-n: #2E9A5B;
+  --tj-q: #2B7BC0;
+  --tj-m2: #BF8A1C;
+  --tj-m4: #E2742A;
+  --tj-m5: #D9302C;
+  --tj-m6: #8C1630;
+}
+.tj-g { color: var(--tj-g); }
+.tj-n { color: var(--tj-n); }
+.tj-q { color: var(--tj-q); }
+.tj-m2 { color: var(--tj-m2); }
+.tj-m4 { color: var(--tj-m4); }
+.tj-m5 { color: var(--tj-m5); }
+.tj-m6 { color: var(--tj-m6); }
+.dot-g { background: var(--tj-g); }
+.dot-n { background: var(--tj-n); }
+.dot-q { background: var(--tj-q); }
+.dot-m2 { background: var(--tj-m2); }
+.dot-m4 { background: var(--tj-m4); }
+.dot-m5 { background: var(--tj-m5); }
+.dot-m6 { background: var(--tj-m6); }
+
 .fr {
   margin: 0;
   font-size: var(--fr-size);
@@ -699,6 +724,24 @@ html[data-mode="ar"] .preview .fr, html[data-mode="fr"] .preview .ar { display: 
 }
 .segmented .is-ar { font-family: var(--f-ar); font-style: normal; font-size: 19px; line-height: 1; padding-bottom: 9px; }
 .segmented [aria-checked="true"] { background: var(--ink); color: #fff; }
+.segmented.two { grid-template-columns: 1fr 1fr; }
+
+/* Légende du tajwid */
+.legend { margin-top: 10px; font-size: 15px; }
+.legend summary {
+  cursor: pointer;
+  color: var(--ink-deep);
+  font-style: italic;
+  list-style: none;
+}
+.legend summary::-webkit-details-marker { display: none; }
+.legend summary::before { content: '+ '; font-style: normal; }
+.legend[open] summary::before { content: '− '; }
+.legend ul { display: grid; gap: 7px; margin: 10px 0 0; padding: 0; list-style: none; }
+.legend li { display: flex; gap: 10px; align-items: baseline; line-height: 1.35; }
+.legend small { display: block; color: var(--muted); font-size: 13px; font-style: italic; }
+.legend small[lang="ar"] { font-family: var(--f-ar); font-style: normal; font-size: 18px; text-align: left; }
+.legend .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; transform: translateY(1px); }
 
 .font-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .font-pick button {
